@@ -1,0 +1,1278 @@
+Table of Contents
+Hospitality Commerce Platform	3
+Product Requirements, Technical Architecture & Developer Handoff	3
+1. Executive summary	4
+1.1 Product thesis	4
+1.2 Core product promise	4
+1.3 North-star measures	4
+2. Product principles and design constraints	4
+3. Users, roles and permissions	5
+3.1 Permission rules	6
+4. Product scope and delivery phases	6
+4.1 MVP - required for the first controlled pilot	6
+4.2 Phase 2 - after the first live pilot	7
+4.3 Phase 3 - marketplace	7
+4.4 Explicitly out of scope for MVP	8
+5. Core customer and staff journeys	8
+5.1 Journey A - walk-in guest choosing a reserved table	8
+5.2 Journey B - general admission	8
+5.3 Journey C - table QR order	9
+5.4 Journey D - waiter-assisted order	9
+5.5 Journey E - manager configuration	9
+6. Table inventory, reservations and minimum-spend rules	9
+6.1 Table configuration	9
+6.2 Capacity rule	10
+6.3 Minimum-spend rule	10
+6.4 Deposit treatment	10
+6.5 Shortfall policy	11
+6.6 Reservation lifecycle	11
+6.7 Atomic reservation rule	11
+6.8 Operational settings requiring venue sign-off	11
+7. Order management	12
+7.1 Order channels	12
+7.2 Order statuses	12
+7.3 Order rules	12
+7.4 Order routing	13
+8. Payments, deposits and reconciliation	13
+8.1 Provider abstraction	13
+8.2 Payment statuses	13
+8.3 Payment validation	13
+8.4 Payment methods	14
+8.5 Merchant settlement	14
+8.6 Reconciliation	14
+9. POS integration strategy	14
+9.1 Integration principle	14
+9.2 Canonical POS connector interface	15
+9.3 Integration methods in preferred order	15
+9.4 Connector reliability	15
+10. Data model and database requirements	15
+10.1 Main tables	16
+10.2 Minimum-spend ledger	17
+10.3 Important database constraints	17
+10.4 Example domain types	17
+11. API design	18
+11.1 Public venue endpoints	18
+11.2 Create a temporary reservation hold	18
+11.3 Initiate payment	19
+11.4 Payment webhook	19
+11.5 Entry verification	19
+11.6 Create an order	19
+11.7 Order status and fulfilment	20
+11.8 Manager reporting	20
+12. Frontend and UX requirements	20
+12.1 Required applications/routes	20
+12.2 Entrance kiosk UX	20
+12.3 Table QR UX	21
+12.4 Staff UX	21
+12.5 Manager UX	21
+13. Independent hospitality intelligence layer	21
+13.1 Independence requirements	21
+13.2 Recommended sequence	21
+13.3 AI safety and correctness rules	22
+13.4 Early AI use cases	22
+14. Marketplace roadmap	22
+14.1 Marketplace principles	22
+14.2 Monetisation options	22
+15. Recommended technical stack	23
+16. Suggested repository structure	23
+17. Environment configuration	24
+18. Security, privacy and reliability requirements	25
+18.1 Authentication and authorisation	25
+18.2 Tenant isolation	25
+18.3 Payment and financial security	25
+18.4 Personal data	26
+18.5 Reliability and offline behaviour	26
+18.6 Performance targets for pilot validation	26
+19. Functional requirements and acceptance criteria	26
+20. Testing and quality assurance	28
+20.1 Unit tests	28
+20.2 Integration tests	28
+20.3 End-to-end tests	29
+20.4 Pilot acceptance gate	29
+21. Pilot operations and rollout	29
+21.1 Pilot setup checklist	29
+21.2 Run alongside existing processes	30
+21.3 Pilot scorecard	30
+22. Development workflow for human developers and AI coding tools	30
+22.1 Rules for AI-assisted development	30
+22.2 Suggested build sequence	31
+23. Copy-ready prompts for vibe coding	32
+Prompt 1 - inspect and plan the codebase	32
+Prompt 2 - project foundation	32
+Prompt 3 - multi-tenant foundation and security	32
+Prompt 4 - tables, minimum spend and reservations	32
+Prompt 5 - ordering and staff fulfilment	33
+Prompt 6 - payment adapter and sandbox integration	33
+Prompt 7 - POS connector framework	33
+Prompt 8 - reporting and pilot dashboard	33
+Prompt 9 - independent hospitality AI foundation (later phase)	33
+Prompt 10 - pre-pilot security and release review	34
+24. Decisions required from the pilot venue before production	34
+25. Risks and mitigations	35
+26. Definition of done for the first MVP	35
+27. Reference documentation	36
+28. Final instruction to the development team	36
+
+Hospitality Commerce Platform
+Product Requirements, Technical Architecture & Developer Handoff
+Document type: Product README / Product Requirements Document / Technical Design Brief
+Version: 1.0
+Date: 4 December 2026
+Status: Proposed specification for discovery, design and MVP development
+Working product name: [PRODUCT_NAME] (to be confirmed)
+Initial market: Kenya
+Initial venue segments: Mid-tier and premium clubs, lounges, and selected mid-tier restaurants
+Primary pilot: One club or lounge, with the architecture configurable for restaurants
+This document is the working source of truth for product design and MVP implementation. It is intended for a human developer, product designer, technical lead, or AI coding assistant. Requirements marked TBD require confirmation with the pilot venue before production use. Do not invent venue policies, payment credentials, POS capabilities, legal requirements, or commercial terms.
+________________________________________
+1. Executive summary
+[PRODUCT_NAME] is a multi-venue hospitality commerce platform designed to help clubs, lounges and restaurants convert more visitors into paying customers, reduce the time between arrival and the first order, manage table reservations and minimum spending, and improve the speed and visibility of service delivery.
+The initial product connects four parts of a venue’s operation:
+1.	Customer entry and reservations: entrance tablet, group size selection, table availability, capacity limits, minimum spend information, deposits and entry verification.
+2.	Customer ordering: entrance orders, table QR orders and waiter-assisted orders.
+3.	Venue operations: table sessions, order routing, fulfilment, staff interfaces and manager reporting.
+4.	Existing business systems: payment providers and, where supported, the venue’s existing POS and inventory systems.
+The long-term product adds an independent hospitality intelligence layer and a marketplace where customers can discover venues, compare experiences, reserve tables, find events and transact.
+1.1 Product thesis
+A hospitality business loses potential revenue and customer goodwill when a guest must wait too long to discover the menu, decide what to buy, get a waiter’s attention, place an order or receive the order.
+The platform should reduce unnecessary steps between arrival and purchase while giving the venue better control over seating, orders, payments and service performance.
+1.2 Core product promise
+For guests: Make it easier to enter, secure an appropriate seat, see clear prices, order quickly and track the fulfilment of an order.
+For venues: Convert more visits into purchases, improve revenue and gross profit per admitted guest, manage table inventory and minimum-spend commitments, and reduce operational leakage.
+For staff: Receive clear orders with table references and reduce manual communication, duplicate entry and avoidable customer follow-up.
+1.3 North-star measures
+The product must optimise for measurable business outcomes, not feature count.
+•	Primary customer-experience metric: median time from recorded arrival/check-in to first confirmed order.
+•	Primary commercial metric: gross profit per admitted guest, where reliable cost data is available.
+•	Supporting metrics: purchase conversion rate, revenue per admitted guest, average order value, table utilisation, order fulfilment time, reservation no-show rate and POS reconciliation variance.
+The pilot must establish baseline measurements before claiming improvement.
+________________________________________
+2. Product principles and design constraints
+1.	Speed before novelty. The customer should be able to identify a suitable seating or ordering option quickly.
+2.	No forced alcohol purchase. Reserved seating may have a minimum-spend commitment, but guests must be able to choose qualifying food, alcoholic or non-alcoholic products according to the venue’s published rules. General admission remains a separate option where the venue offers it.
+3.	Transparent commitments. Capacity, minimum spend, deposits, cancellation terms, no-show rules, expiry times, taxes, service charges and shortfall policies must be disclosed before payment.
+4.	One order model, multiple channels. Entrance, QR and waiter orders must use the same underlying order lifecycle.
+5.	Integrate before replacing. Use existing POS systems where supported and authorised. Do not require a venue to replace a functioning POS merely to adopt the customer-facing product.
+6.	Clear source of truth. For every capability, define whether the platform or the venue’s POS is authoritative.
+7.	Financial correctness. A payment request is not a confirmed payment; an order sent to a waiter is not a delivered order; a reservation deposit is not itself product consumption.
+8.	Tenant isolation by design. One venue group must not access another venue group’s private data.
+9.	AI is advisory in the MVP. AI must not control payment confirmation, prices, stock deductions, table allocation or statutory invoicing.
+10.	Graceful failure. If connectivity or a provider fails, staff must have a safe fallback. The system must never represent an unverified payment or unavailable table as confirmed.
+11.	Privacy by minimisation. Collect only the personal data needed for the specific workflow. Do not store copies of identity documents merely to support entry verification.
+12.	Configurable venue rules. Different venues may have different table categories, reservation windows, minimum-spend policies, payment methods and service workflows.
+________________________________________
+3. Users, roles and permissions
+The MVP must support role-based access. Permissions must be enforced on the server and, where database access is exposed, at the database layer.
+Role	Typical user	Main permissions
+Platform administrator	Product operator	Manage platform configuration, support tenants, view platform-level operational status. Access to venue business data must be restricted and audited.
+Venue owner	Business owner	View and configure the venue, branches, staff, commercial settings, reporting and integrations.
+Venue manager	Shift or operations manager	Manage tables, menus, reservations, orders, staff assignments and day-to-day reporting.
+Cashier / entrance attendant	Entrance staff	Create walk-in reservations, initiate approved payment flows, issue entry passes and assist customers. Cannot change historical payments.
+Security staff	Bouncer / entry controller	Verify entry passes, check reservation state and record entry/denial. Cannot view full sales or customer history.
+Waiter	Service staff	View assigned or permitted orders, create waiter-assisted orders, update delivery status and request assistance.
+Bar / kitchen staff	Fulfilment staff	View relevant tickets, accept, prepare and mark orders ready. Access only the information needed to fulfil orders.
+Customer / guest	Walk-in or online guest	View public venue information, reserve tables, pay, place orders and view their own booking/order records.
+Finance / auditor	Owner-designated staff	View payment, settlement, refund and reconciliation records without changing operational settings.
+3.1 Permission rules
+•	Every staff account belongs to a tenant and one or more branches.
+•	Staff permissions are scoped to assigned branches unless an owner explicitly grants broader access.
+•	Security staff should see pass validity, party size, table/reference and entry status, not payment card details or unnecessary customer history.
+•	Waiters should not be able to alter confirmed payment records or retrospectively change order prices.
+•	Price changes, refunds, cancellations, manual payment records, minimum-spend adjustments and table overrides must be audited.
+•	Platform support access must be time-limited where possible, reason-coded and logged.
+________________________________________
+4. Product scope and delivery phases
+The architecture should support clubs and restaurants from the beginning, while the first production workflow should be validated in one venue. A club is the recommended first pilot because entrance, table allocation and minimum-spend workflows are central to the concept. The product must not hard-code club-only assumptions into the data model.
+4.1 MVP - required for the first controlled pilot
+Guest commerce
+•	Public venue/branch configuration.
+•	Digital menu with categories, prices, availability status and optional product images.
+•	Group-size selection.
+•	General-entry path where supported by the venue.
+•	Reserved-table path with capacity validation and minimum-spend disclosure.
+•	Reservation hold and deposit payment flow.
+•	Digital reservation/entry pass.
+•	Table QR ordering.
+•	Waiter-assisted ordering.
+•	Guest view of order status.
+Venue operations
+•	Table inventory and capacity management.
+•	Table availability and reservation management.
+•	Active table sessions.
+•	Minimum-spend progress for an active session.
+•	Order queue for waiters and fulfilment staff.
+•	Order status transitions and delivery confirmation.
+•	Security pass verification.
+•	Basic staff and manager dashboards.
+Payments and integrations
+•	Payment-provider adapter design.
+•	M-Pesa Daraja integration, first in sandbox and only then production, subject to credentials and provider approval.
+•	Payment callback processing and reconciliation.
+•	POS connector framework.
+•	One pilot POS integration if the venue’s provider grants documented and authorised access. Otherwise, a controlled standalone mode must be explicitly agreed with the venue.
+•	Audit events for sensitive financial and operational actions.
+Management reporting
+•	Customers admitted / check-ins.
+•	Reservations and no-shows.
+•	Orders by channel and status.
+•	Revenue by date, channel and product where source data permits.
+•	Time to first order.
+•	Order fulfilment time.
+•	Minimum-spend progress and completion.
+•	Reconciliation exceptions.
+4.2 Phase 2 - after the first live pilot
+•	Advanced POS integrations.
+•	Inventory synchronisation and stock-aware recommendations.
+•	More sophisticated analytics.
+•	Manager-facing hospitality intelligence assistant.
+•	Product recommendation models.
+•	Demand forecasting.
+•	Promotion recommendations with manager approval.
+•	Loyalty and repeat-visit features.
+•	Multi-branch reporting.
+•	Improved offline and local-network support, based on measured needs.
+4.3 Phase 3 - marketplace
+•	Customer accounts and saved preferences (optional and consent-based).
+•	Venue discovery and search.
+•	Public venue pages and menus.
+•	Events and ticketing.
+•	Live or recently synchronised table availability.
+•	Table discovery and booking.
+•	Marketplace promotions and sponsored placement with clear labelling.
+•	Verified reviews and feedback.
+•	Marketplace commissions and partner settlement workflows, subject to payment and regulatory review.
+4.4 Explicitly out of scope for MVP
+•	Training a foundation LLM from scratch.
+•	A fully featured public marketplace.
+•	Internal stored-value wallet or holding venue funds.
+•	Complex loyalty points and rewards liability.
+•	Dynamic pricing that changes a customer’s quoted price after selection.
+•	Automated charging of minimum-spend shortfalls without a separately approved, disclosed venue policy and explicit customer agreement.
+•	Unauthorised direct database access to third-party POS products.
+•	Replacing the venue’s eTIMS/statutory invoicing system by default.
+•	Facial recognition or biometric identity verification.
+________________________________________
+5. Core customer and staff journeys
+5.1 Journey A - walk-in guest choosing a reserved table
+1.	Guest approaches the entrance tablet or staff-assisted device.
+2.	Guest selects the number of people in the group.
+3.	System shows only tables that can accommodate the group and are available for the requested reservation window.
+4.	Each option shows table category, capacity, minimum spend, deposit, seating conditions and reservation duration.
+5.	Guest selects a table.
+6.	Backend creates a temporary hold with a short expiry. The hold prevents another guest from buying the same table during checkout.
+7.	Guest provides only the information required to complete the reservation, such as a contact number for the booking and payment updates.
+8.	Guest reviews the full commitment and initiates payment.
+9.	Payment provider callback is received and validated server-side.
+10.	On confirmed payment, reservation becomes confirmed and a unique entry pass is issued.
+11.	Security scans or enters the pass code.
+12.	Backend validates venue, branch, reservation status, time window, payment status, party size and pass state.
+13.	Staff checks the group in and activates the table session.
+14.	The group is directed to the allocated table.
+15.	The guest orders by QR or waiter. Orders are tied to the table session.
+16.	Minimum-spend progress updates when qualifying purchases are fulfilled/posted according to the venue’s agreed accounting rule.
+17.	At close or departure, the venue closes the table session and reconciles the final account.
+5.2 Journey B - general admission
+1.	Guest selects general entry where the venue offers it.
+2.	System displays entry price and the seating limitations. General admission does not promise a reserved table unless the venue explicitly allocates one.
+3.	Guest pays or staff records an approved payment through the configured process.
+4.	Entry pass is issued and verified.
+5.	Guest may order from a waiter or use an available public QR ordering route if enabled.
+The interface must not imply that general admission guarantees seating when it does not.
+5.3 Journey C - table QR order
+1.	Guest scans a table-specific QR code.
+2.	System resolves the venue, branch and active table session using an unguessable token.
+3.	Guest sees the current menu and availability timestamp.
+4.	Guest adds available products and confirms the order.
+5.	Backend validates prices, quantities, product availability and the session state. Client-submitted prices are never trusted.
+6.	Guest chooses an allowed payment method or an authorised open-tab method if the venue supports it.
+7.	Order is created with an idempotency key and sent to the POS or venue fulfilment queue.
+8.	Guest sees the order status.
+9.	Bar/kitchen accepts and prepares the order.
+10.	Waiter delivers the order and marks it delivered, with the appropriate confirmation method.
+11.	The table session’s eligible spend is updated only when the agreed fulfilment/accounting conditions are satisfied.
+5.4 Journey D - waiter-assisted order
+1.	Waiter signs in and selects or scans the table.
+2.	System verifies that the table has an active session.
+3.	Waiter selects products from the current menu.
+4.	Backend validates product price and availability.
+5.	Order is submitted through the same order service used by QR orders.
+6.	Fulfilment staff see the ticket.
+7.	Waiter sees status and delivery information.
+8.	Payment is handled through the venue’s configured flow and recorded against the order/session.
+5.5 Journey E - manager configuration
+1.	Manager signs in.
+2.	Manager configures branch operating hours, entry types, table categories, table capacities, minimum spends, deposits, reservation rules and menu availability.
+3.	Manager connects an authorised POS integration or selects the approved standalone mode.
+4.	Manager assigns staff roles and branch access.
+5.	Manager opens the live dashboard to monitor entry, table occupancy, orders, delays and revenue.
+6.	Manager reviews and resolves reconciliation exceptions before the shift is closed.
+________________________________________
+6. Table inventory, reservations and minimum-spend rules
+This module is a core differentiator and must be designed carefully.
+6.1 Table configuration
+Each table should contain at least:
+•	id (UUID)
+•	tenant_id
+•	venue_id
+•	branch_id
+•	table_code (human-readable number/name, unique within branch)
+•	display_name
+•	category (for example standard, premium, VIP; configurable)
+•	capacity_min (optional)
+•	capacity_max (required)
+•	minimum_spend_amount_minor
+•	currency (initially KES)
+•	deposit_type (none, fixed, percentage)
+•	deposit_amount_minor or deposit_percentage
+•	reservation_duration_minutes
+•	is_bookable
+•	is_active
+•	service_area (optional)
+•	created_at, updated_at
+A table’s live availability should be computed from reservations, active table sessions, maintenance blocks and configured operating hours. Do not rely on a manually maintained AVAILABLE flag as the sole source of truth.
+6.2 Capacity rule
+A reservation is valid only when:
+party_size <= table.capacity_max
+If capacity_min is configured, apply it as a venue rule and explain it to the customer. The system must not recommend or allocate a table beyond its maximum capacity.
+For MVP, one reservation maps to one table. Combining adjacent tables can be added later with explicit capacity and inventory rules.
+6.3 Minimum-spend rule
+A minimum spend is the minimum value of eligible products the group agrees to purchase while using a reserved table.
+Recommended default calculation:
+eligible_spend = sum(eligible fulfilled order-item net totals) - eligible refunds/returns
+remaining_minimum_spend = max(minimum_spend - eligible_spend, 0)
+The venue must decide whether taxes, service charges, tips, discounts, cover charges and particular products count towards the commitment. These rules must be visible to the customer before confirmation.
+Default product requirements:
+•	Each menu item can be marked qualifies_for_minimum_spend.
+•	Cancelled, voided and fully refunded items do not count.
+•	Unfulfilled items should not count until the venue’s agreed posting point.
+•	Partial refunds reduce eligible spend.
+•	Staff adjustments require a reason and audit record.
+•	The deposit itself is not product consumption and must not be counted twice.
+6.4 Deposit treatment
+A reservation deposit is a prepayment or credit linked to a reservation. It is not additional product revenue at the moment it is collected.
+If KSh 2,000 is paid as a deposit and the group later purchases KSh 5,500 of eligible products, the qualifying product spend is KSh 5,500. The deposit is applied to the amount payable according to the payment and settlement design; it is not added again to the KSh 5,500.
+The platform must maintain separate records for:
+•	Deposit payment received.
+•	Deposit allocation/use against the final bill.
+•	Qualifying product spend.
+•	Refunds or forfeitures, if contractually and legally permitted.
+•	Remaining customer balance or venue receivable.
+6.5 Shortfall policy
+A group may leave without reaching the minimum-spend threshold. The venue must choose a clearly disclosed policy. Supported configuration options may include:
+•	NO_SHORTFALL_COLLECTION: no further charge; record the unmet commitment for reporting.
+•	MANAGER_REVIEW: staff review the situation and resolve it manually.
+•	EXPLICIT_DIFFERENCE_CHARGE: collect a remaining amount only where the customer has clearly agreed to this policy and the payment method and applicable law permit it.
+•	DEPOSIT_POLICY: apply the disclosed deposit cancellation/forfeiture terms where permitted.
+MVP default: MANAGER_REVIEW or NO_SHORTFALL_COLLECTION until the pilot venue’s written terms and payment process are confirmed. Do not automatically debit a customer for a shortfall by default.
+6.6 Reservation lifecycle
+Recommended reservation statuses:
+•	HOLD_PENDING_PAYMENT
+•	PAYMENT_PENDING
+•	CONFIRMED
+•	CHECKED_IN
+•	SEATED
+•	COMPLETED
+•	CANCELLED
+•	NO_SHOW
+•	EXPIRED
+•	REFUND_PENDING
+•	REFUNDED
+A temporary hold must expire automatically if payment is not confirmed before its configured deadline. The system must safely release the table and prevent stale holds from blocking inventory.
+6.7 Atomic reservation rule
+Table allocation must be performed in a database transaction or equivalent concurrency-safe operation. Two simultaneous requests must never confirm overlapping reservations for the same table and time window.
+Use a row lock, serialisable transaction, exclusion constraint or equivalent tested mechanism. A front-end availability check is not sufficient.
+6.8 Operational settings requiring venue sign-off
+•	Reservation duration and grace period.
+•	Hold expiry duration.
+•	Deposit amount or percentage.
+•	Cancellation and refund terms.
+•	No-show treatment.
+•	Minimum-spend deadline.
+•	Qualifying menu categories/items.
+•	Tax/service charge/tip treatment.
+•	Shortfall policy.
+•	Whether customers can choose an exact table or only a category.
+•	Whether staff can override capacity or availability (recommended: no capacity override; availability override requires manager permission and audit).
+________________________________________
+7. Order management
+7.1 Order channels
+Use one order service with a channel value:
+•	ENTRANCE
+•	TABLE_QR
+•	WAITER
+•	MARKETPLACE (future)
+•	MANAGER_ADJUSTMENT (audited, restricted)
+7.2 Order statuses
+Recommended order lifecycle:
+•	DRAFT
+•	PENDING_PAYMENT
+•	CONFIRMED
+•	SENT_TO_POS
+•	ACCEPTED
+•	PREPARING
+•	READY
+•	OUT_FOR_DELIVERY
+•	DELIVERED
+•	CANCEL_REQUESTED
+•	CANCELLED
+•	REFUND_PENDING
+•	REFUNDED
+•	FAILED
+Not every POS supports every state. The integration layer must map external states to the canonical state model and preserve the original external status.
+7.3 Order rules
+•	Product name, price, tax class and minimum-spend eligibility must be snapshotted on each order item at the time the order is accepted.
+•	Do not trust product prices or totals submitted by the browser.
+•	Each order request needs an idempotency key to prevent duplicate orders from retries or double taps.
+•	A confirmed order must not silently change price when the menu changes later.
+•	Cancellation and refunds must create auditable records; do not delete financial history.
+•	Orders tied to a table session must not be accepted after the session is closed unless a manager-authorised correction workflow is used.
+•	An order can be marked delivered only by an authorised user or an approved POS integration event.
+•	If the POS rejects an order, show a recoverable error and do not claim it was accepted.
+7.4 Order routing
+Routing should support configurable service stations such as:
+•	Bar
+•	Kitchen
+•	Coffee / soft drinks
+•	General waiter queue
+Each product or category may be assigned to a service station. For MVP, a single queue is acceptable if the pilot venue has a simple workflow.
+________________________________________
+8. Payments, deposits and reconciliation
+8.1 Provider abstraction
+Do not bind the core order/reservation logic directly to a single payment provider’s request/response format. Create a PaymentProvider interface and a provider-specific adapter.
+Core operations should include:
+•	initiatePayment()
+•	parseAndValidateCallback()
+•	queryTransactionStatus() where supported
+•	initiateRefund() where supported
+•	mapProviderStatus()
+M-Pesa Daraja is the first intended provider for Kenya. Confirm current API products, credentials, callback requirements, transaction query capabilities and production onboarding directly with Safaricom before implementation.
+8.2 Payment statuses
+•	CREATED
+•	PENDING
+•	SUCCEEDED
+•	FAILED
+•	REVERSED
+•	REFUND_PENDING
+•	REFUNDED
+•	REQUIRES_RECONCILIATION
+A browser redirect, STK Push initiation acknowledgement or customer screenshot must not be treated as proof of payment.
+8.3 Payment validation
+On callback or provider notification:
+1.	Validate the callback using the provider’s documented method.
+2.	Match merchant/shortcode, account reference, amount, currency and expected transaction reference.
+3.	Check the payment attempt is still eligible for transition.
+4.	Process idempotently so repeated callbacks do not create duplicate payment records or fulfilment actions.
+5.	If the callback is ambiguous, query the provider where supported and place the transaction into reconciliation review.
+6.	Only then update the reservation or order.
+7.	Persist the raw provider event securely for audit, with sensitive fields redacted where appropriate.
+8.4 Payment methods
+MVP target:
+•	M-Pesa STK Push / supported Daraja payment flow.
+•	External POS payment reference where the venue’s POS controls the transaction.
+•	Cash recorded by authorised staff only if the venue requires it, with cashier identity and reconciliation evidence.
+Card and other mobile money providers can be added behind the same interface. Do not store card data or M-Pesa PINs.
+8.5 Merchant settlement
+For the MVP, payments should settle directly to the venue’s approved merchant arrangement wherever possible. Do not create an internal wallet or hold customer/venue funds without legal, provider and regulatory review. Marketplace commission collection and split settlement are later-phase features.
+8.6 Reconciliation
+The system must be able to compare:
+•	Platform order total.
+•	Payment-provider transaction.
+•	POS transaction/reference.
+•	Refund or reversal.
+•	Deposit and deposit allocation.
+Differences should create a visible reconciliation exception with owner, status, reason and resolution audit trail.
+________________________________________
+9. POS integration strategy
+9.1 Integration principle
+The platform should complement the POS, not duplicate its role unnecessarily. For each venue, define a source-of-truth matrix before go-live.
+Example default matrix (must be agreed per venue):
+Capability	Preferred source of truth
+Product catalogue and base prices	Existing POS, if it exposes a reliable feed; otherwise the platform during standalone pilot
+Stock availability	Existing POS/inventory system where integration is supported
+Customer-facing menu presentation	Platform, using synchronised product data
+Table reservations and entry passes	Platform
+Customer/table session	Platform
+Order placement	Platform-originated order, submitted to POS when integration exists
+Statutory tax invoice / eTIMS	Venue’s authorised invoicing/POS arrangement unless a separately approved integration is implemented
+Payment settlement	Approved merchant/payment-provider arrangement
+Management reporting	Platform aggregates authorised records and identifies the source of each figure
+9.2 Canonical POS connector interface
+Every connector should implement a common contract. Exact methods depend on what the external provider supports.
+export interface PosConnector {
+  getCapabilities(): Promise<PosCapabilities>;
+  fetchMenu(branchId: string): Promise<CanonicalMenuItem[]>;
+  fetchAvailability?(productIds: string[]): Promise<ProductAvailability[]>;
+  createOrder(input: CanonicalPosOrder): Promise<PosOrderResult>;
+  getOrderStatus?(externalOrderId: string): Promise<CanonicalPosOrderStatus>;
+  cancelOrder?(externalOrderId: string, reason: string): Promise<PosActionResult>;
+  fetchSales?(range: DateRange): Promise<ExternalSalesSummary>;
+}
+The connector must declare its capabilities. Do not assume every POS supports menu sync, stock, order creation, order status, payments, refunds and reporting.
+9.3 Integration methods in preferred order
+1.	Official documented API.
+2.	Webhooks/events from the POS.
+3.	Authorised local connector/agent where vendor-approved.
+4.	Controlled scheduled import/export for limited reporting or menu sync.
+5.	Standalone mode where no reliable integration is available and the venue expressly accepts the source-of-truth arrangement.
+Never scrape private APIs, bypass access controls or directly modify a third-party database without written authorisation.
+9.4 Connector reliability
+•	Store external IDs and mapping records.
+•	Use idempotency keys when the external POS supports them.
+•	Retry transient failures with bounded exponential backoff.
+•	Send permanent failures to a dead-letter/review queue.
+•	Maintain an integration event log.
+•	Prevent the same order from being submitted twice after a timeout.
+•	Provide manual reconciliation when an external provider is unavailable.
+________________________________________
+10. Data model and database requirements
+Use PostgreSQL. Use UUIDs for internal identifiers, tenant_id/venue_id/branch_id scoping for tenant data, and UTC timestamps stored as timestamptz.
+For money, use integer minor units (for example, KES cents) plus an ISO currency code. Never use floating-point values for financial amounts. Keep original provider amounts and references for reconciliation.
+10.1 Main tables
+Table	Purpose	Important fields
+tenants	Customer business account	id, name, status, created_at
+venues	Club, lounge or restaurant	id, tenant_id, name, venue_type, timezone, status
+branches	Physical venue location	id, tenant_id, venue_id, name, address, operating_hours
+user_profiles	Platform user profile	id, display_name, minimal contact fields
+tenant_memberships	Staff/customer role membership	tenant_id, user_id, branch_id, role, status
+tables	Physical table inventory	capacity, category, minimum spend, deposit rule, active/bookable flags
+table_reservations	Reserved table booking	branch, table, party size, time window, status, deposit terms, hold expiry
+table_sessions	Actual occupied session	reservation, table, party size, check-in/out, status
+menu_categories	Menu grouping	branch/venue, name, sort order, active
+products	Product catalogue	name, SKU, price, currency, tax metadata, station, availability, minimum-spend eligibility
+orders	Order header	channel, session, status, totals, currency, POS reference, idempotency key
+order_items	Order line snapshots	product reference, product name snapshot, price snapshot, quantity, discounts, tax, eligibility
+payments	Payment attempt/transaction	provider, amount, currency, status, provider reference, idempotency key
+reservation_deposits	Deposit accounting	reservation, payment, amount, allocated/refunded amounts, status
+payment_events	Provider event log	payment, provider event ID, event type, received time, validation result
+table_spend_entries	Auditable minimum-spend ledger	session, order item, qualifying amount, adjustment reason, reversal link
+pos_connections	Venue POS configuration	provider, branch, encrypted credentials reference, capabilities, status
+pos_id_mappings	Internal-to-external IDs	entity type, internal ID, external ID, connector ID
+integration_events	Sync/outbox/inbound event log	event type, payload reference, status, attempts, next retry
+audit_logs	Sensitive action history	actor, tenant, branch, action, target, reason, timestamp
+promotions	Offers/bundles	conditions, validity, products, approval status
+events	Venue events (later phase)	venue, title, date/time, ticketing state
+10.2 Minimum-spend ledger
+Do not calculate historical minimum spend only by summing the current order table, because orders can be edited, refunded or corrected.
+Use an append-only table_spend_entries ledger. Each entry should reference the source order item or an approved adjustment and record:
+•	session ID
+•	order item ID (nullable for adjustment)
+•	amount in minor units
+•	currency
+•	entry type (EARNED, REVERSAL, MANUAL_ADJUSTMENT)
+•	qualification reason
+•	actor/system source
+•	created timestamp
+•	reversal/reference ID where applicable
+The session’s current eligible spend is the sum of valid ledger entries. Any manual change requires a reason and audit record.
+10.3 Important database constraints
+•	Foreign keys for tenant, venue, branch and parent records.
+•	Unique table code within a branch.
+•	Unique provider transaction ID within provider/merchant scope.
+•	Unique idempotency key within its operation and tenant.
+•	Check constraints for positive quantities and non-negative money values where appropriate.
+•	Reservation overlap protection for the same table and time range.
+•	Exactly one valid target for payment allocation (order or reservation) where using a generic allocation table; otherwise use separate typed allocation tables.
+•	Prevent currency mixing within an order/session unless explicitly supported.
+•	Preserve price and product snapshots on order items.
+10.4 Example domain types
+export type VenueType = "CLUB" | "LOUNGE" | "RESTAURANT";
+
+export type ReservationStatus =
+  | "HOLD_PENDING_PAYMENT"
+  | "PAYMENT_PENDING"
+  | "CONFIRMED"
+  | "CHECKED_IN"
+  | "SEATED"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "NO_SHOW"
+  | "EXPIRED"
+  | "REFUND_PENDING"
+  | "REFUNDED";
+
+export type OrderChannel =
+  | "ENTRANCE"
+  | "TABLE_QR"
+  | "WAITER"
+  | "MARKETPLACE"
+  | "MANAGER_ADJUSTMENT";
+
+export type PaymentStatus =
+  | "CREATED"
+  | "PENDING"
+  | "SUCCEEDED"
+  | "FAILED"
+  | "REVERSED"
+  | "REFUND_PENDING"
+  | "REFUNDED"
+  | "REQUIRES_RECONCILIATION";
+________________________________________
+11. API design
+Use versioned REST endpoints initially. Keep request validation, authentication, authorisation and business logic in server-side services. Publish an OpenAPI specification before external POS partners integrate.
+All money payloads should use amount_minor and currency. All mutating endpoints should support idempotency where retries could create duplicate financial or operational records.
+11.1 Public venue endpoints
+GET /api/v1/public/venues/{venueSlug}
+GET /api/v1/public/branches/{branchId}/menu
+GET /api/v1/public/branches/{branchId}/table-availability?partySize=4&startAt=...&endAt=...
+Public responses must not expose staff details, private sales data, payment credentials or internal identifiers that are not needed by the customer.
+11.2 Create a temporary reservation hold
+POST /api/v1/public/branches/{branchId}/reservation-holds
+Idempotency-Key: <unique-client-generated-key>
+Content-Type: application/json
+Example request:
+{
+  "tableId": "uuid-table-id",
+  "partySize": 4,
+  "startAt": "2026-12-12T19:00:00+03:00",
+  "durationMinutes": 240,
+  "guest": {
+    "displayName": "Guest",
+    "phoneE164": "+2547XXXXXXXX"
+  }
+}
+Example response:
+{
+  "reservationId": "uuid-reservation-id",
+  "status": "HOLD_PENDING_PAYMENT",
+  "holdExpiresAt": "2026-12-04T17:10:00Z",
+  "table": {
+    "tableCode": "10",
+    "capacityMax": 6
+  },
+  "commitment": {
+    "minimumSpendAmountMinor": 800000,
+    "depositAmountMinor": 200000,
+    "currency": "KES",
+    "depositCreditTreatment": "APPLIED_TO_FINAL_ACCOUNT",
+    "shortfallPolicy": "MANAGER_REVIEW"
+  }
+}
+Values above are illustrative only. The actual hold expiry, prices, time window and policy must be venue-configured.
+11.3 Initiate payment
+POST /api/v1/reservations/{reservationId}/payment-attempts
+Example request:
+{
+  "provider": "MPESA_DARAJA",
+  "paymentPurpose": "RESERVATION_DEPOSIT",
+  "phoneE164": "+2547XXXXXXXX"
+}
+Response should be PENDING until server-side provider confirmation is received. The front end may poll a safe status endpoint or receive an authorised real-time update.
+11.4 Payment webhook
+POST /api/v1/webhooks/payments/{provider}
+Webhook processing must:
+•	Validate the provider event using the provider’s current documented method.
+•	Match amount, currency, merchant, reference and payment attempt.
+•	Be idempotent.
+•	Reject or quarantine unmatched events.
+•	Record the provider event ID and processing result.
+•	Avoid trusting a client-supplied success state.
+11.5 Entry verification
+POST /api/v1/staff/entry/verify
+Example request:
+{
+  "passToken": "opaque-one-time-token",
+  "branchId": "uuid-branch-id"
+}
+Response should return only the information required for entry control: valid/invalid, party size, table code/category if applicable, reservation window and whether the pass has already been used. The operation must be atomic to prevent repeated use.
+11.6 Create an order
+POST /api/v1/table-sessions/{tableSessionId}/orders
+Idempotency-Key: <unique-client-generated-key>
+Example request:
+{
+  "channel": "TABLE_QR",
+  "items": [
+    { "productId": "uuid-product-1", "quantity": 2 },
+    { "productId": "uuid-product-2", "quantity": 1 }
+  ],
+  "paymentMode": "PAY_NOW",
+  "customerNote": "No ice"
+}
+The server retrieves product prices and availability. A customerNote must be length-limited and displayed safely as untrusted text.
+11.7 Order status and fulfilment
+GET /api/v1/staff/orders?branchId={branchId}&status=CONFIRMED
+PATCH /api/v1/staff/orders/{orderId}/status
+POST /api/v1/staff/orders/{orderId}/delivery-confirmation
+Only authorised roles may perform each status transition. The server must validate the current state and allowed next state.
+11.8 Manager reporting
+GET /api/v1/manager/dashboard?branchId={branchId}&date=YYYY-MM-DD
+GET /api/v1/manager/reconciliation-exceptions?branchId={branchId}
+GET /api/v1/manager/tables/live?branchId={branchId}
+Reports must label whether data comes from the platform, an integrated POS, a payment provider or a manual record.
+________________________________________
+12. Frontend and UX requirements
+The MVP should be a responsive web application/PWA rather than requiring customers to download a native application. The entrance experience should be optimised for a landscape tablet and touch interaction. Staff interfaces should work on ordinary smartphones. The manager dashboard should work on laptop and tablet.
+12.1 Required applications/routes
+Suggested route groups:
+•	/ - public landing / venue routing (development default only)
+•	/v/[venueSlug] - venue public page
+•	/v/[venueSlug]/menu - public menu
+•	/kiosk/[branchId] - entrance tablet application
+•	/reserve/[branchId] - guest table reservation flow
+•	/pass/[token] - guest pass display (carefully protect token)
+•	/staff/login - staff login
+•	/staff/entry - security/pass verification
+•	/staff/orders - waiter/bar order queue
+•	/staff/tables - waiter table list
+•	/manager - manager dashboard
+•	/manager/tables - table configuration
+•	/manager/menu - menu/product configuration
+•	/manager/reservations - reservation management
+•	/manager/integrations - POS/payment configuration
+•	/platform - platform administration (restricted)
+12.2 Entrance kiosk UX
+•	Large touch targets and readable typography.
+•	Minimal number of screens between arrival and a confirmed action.
+•	Guest can switch language if the pilot requires it; initial language default TBD.
+•	Clear progress indicator.
+•	Always show selected group size and table capacity.
+•	Display minimum spend and deposit separately.
+•	Show full commitment and cancellation/no-show terms before payment.
+•	Do not preselect alcoholic products or pressure the customer to drink.
+•	Provide an attendant-assisted route.
+•	Clear timeout/reset behaviour after inactivity; do not expose the previous guest’s personal details.
+12.3 Table QR UX
+•	Fast initial load on mobile data.
+•	Menu shows current availability and price.
+•	Cart persists briefly during normal navigation but must revalidate stock and price at checkout.
+•	Show clear order confirmation and status.
+•	Provide a way to request assistance.
+•	Do not require account creation for a basic table order unless the venue has a justified need.
+12.4 Staff UX
+•	Show only the information needed for the job.
+•	Large status controls suitable for a busy venue.
+•	Clear table number, order items, modifiers and notes.
+•	Visible elapsed time and delayed-order indicators.
+•	Avoid forcing staff to retype information already captured by the guest or another staff member.
+•	Provide audible/visual alerts only where configurable and operationally appropriate.
+12.5 Manager UX
+•	Live orders and table states.
+•	Sales and guest metrics.
+•	Reservations and no-shows.
+•	Minimum-spend progress.
+•	Staff/order performance.
+•	Payment and POS reconciliation exceptions.
+•	Clear filters by branch, date, shift and channel.
+________________________________________
+13. Independent hospitality intelligence layer
+This layer is a separate product capability, not a dependency for core ordering and payments.
+13.1 Independence requirements
+•	Separate service boundary and deployment configuration from any other business/automation project.
+•	Separate hospitality schemas, tenant policies, data pipelines, model prompts, evaluation data and logs.
+•	No sharing of private customer data across unrelated projects.
+•	Use a provider/model abstraction so models can be changed without rewriting venue workflows.
+•	Model access must be tenant-scoped and least-privilege.
+13.2 Recommended sequence
+Stage 1 - analytics first: Build reliable SQL reporting and clearly defined metrics.
+Stage 2 - AI assistant: Let managers ask questions about their own reports. The assistant should call read-only, tenant-scoped tools and cite the data period and calculation used.
+Stage 3 - recommendations: Recommend products/bundles using actual stock, margin, purchase patterns and menu rules. Do not recommend unavailable products or use protected/sensitive personal traits.
+Stage 4 - forecasting: Use historical time-series and event features to forecast demand once adequate, clean history exists.
+Stage 5 - model specialisation: Evaluate open-weight models and fine-tuning for well-defined hospitality tasks. Training a foundation model from scratch is not an MVP activity.
+13.3 AI safety and correctness rules
+•	LLMs must never decide whether a payment succeeded.
+•	LLMs must never allocate a table or override capacity.
+•	LLMs must never create an invoice or change a statutory tax record.
+•	LLMs must never change menu prices or publish promotions without manager approval.
+•	LLMs must not fabricate revenue, margins, stock or customer metrics.
+•	Every numerical answer must come from a verified query or calculation, not free-form model estimation.
+•	Model outputs must be logged with model/version, tool calls, tenant scope and approval state, subject to privacy/retention rules.
+•	Treat customer notes, uploaded data and external POS text as untrusted input; protect against prompt injection and data exfiltration.
+13.4 Early AI use cases
+•	Explain sales performance by product, day, shift and channel.
+•	Identify products with strong gross margin but relatively low sales.
+•	Suggest bundles where there is evidence of compatible buying behaviour.
+•	Forecast likely demand for products after sufficient history is collected.
+•	Identify service bottlenecks using order timestamps.
+•	Help the manager draft promotions for human approval.
+________________________________________
+14. Marketplace roadmap
+Marketplace features should not delay the venue operations MVP.
+14.1 Marketplace principles
+•	Only display live availability where the venue integration or platform can support it reliably; otherwise label data freshness and request confirmation.
+•	Display minimum spend, deposit, cancellation terms and capacity clearly.
+•	Do not accept reservations for a venue/table that is not actually available.
+•	Reviews should be tied to a verifiable visit or booking where feasible.
+•	Sponsored placements must be clearly labelled.
+•	Marketplace booking and event payments must use an approved merchant/settlement structure.
+14.2 Monetisation options
+•	Venue SaaS subscription.
+•	Setup and integration fees.
+•	Commission on completed marketplace-originated reservations.
+•	Event ticket commission.
+•	Clearly labelled sponsored listings.
+•	Premium analytics/promotional campaign tools.
+The venue subscription should remain valuable even when the marketplace does not yet generate demand.
+________________________________________
+15. Recommended technical stack
+This is a recommended starting point, not a requirement to use every named service. The developer should check current documentation, compatibility and costs before choosing exact versions.
+Layer	Recommended starting choice	Notes
+Web app	Next.js App Router + React + TypeScript	Shared customer, staff and manager web applications
+UI	Tailwind CSS + accessible component library	Establish a small design system; avoid inconsistent generated UI
+Database	PostgreSQL	Transactional system of record
+Backend platform	Supabase initially, or managed PostgreSQL plus separate services	Use Auth, database and Realtime selectively
+Database access	Server-side repository/service layer; typed queries	Do not expose privileged credentials in the browser
+Auth	Supabase Auth or equivalent	Role/tenant membership enforced server-side and with RLS
+Realtime	Supabase Realtime or authenticated WebSockets	Private channels only; authorise channel access
+Payments	Safaricom Daraja adapter for M-Pesa	Sandbox, callbacks, reconciliation and production approval
+Background jobs	Durable queue (managed queue, Redis-based worker or PostgreSQL queue)	Webhooks, retries, POS sync and notifications
+Validation	Zod or equivalent	Validate all API inputs at the server boundary
+API documentation	OpenAPI	Required for POS partners and future integrations
+Testing	Vitest/Jest + Playwright	Unit, integration, end-to-end and access-control tests
+Hosting	Node-compatible managed platform/container host	Keep dev, staging and production separate
+Monitoring	Structured logs, error tracking and uptime monitoring	Redact personal/payment data
+A modular monolith is recommended for the MVP. Split services only when scale, deployment isolation or team ownership justifies the added complexity.
+________________________________________
+16. Suggested repository structure
+hospitality-commerce-platform/
+├── README.md
+├── CONTRIBUTING.md
+├── .env.example
+├── package.json
+├── pnpm-workspace.yaml              # if a monorepo is used
+├── apps/
+│   └── web/
+│       ├── app/
+│       │   ├── (public)/
+│       │   ├── kiosk/
+│       │   ├── reserve/
+│       │   ├── pass/
+│       │   ├── staff/
+│       │   ├── manager/
+│       │   ├── platform/
+│       │   └── api/
+│       ├── components/
+│       ├── features/
+│       ├── styles/
+│       └── tests/
+├── packages/
+│   ├── domain/                      # domain types and state machines
+│   ├── validation/                  # shared schemas
+│   ├── ui/                          # shared UI components
+│   ├── api-client/                  # typed API client
+│   └── config/                      # shared lint/tsconfig
+├── services/
+│   ├── payments/
+│   │   ├── providers/
+│   │   └── webhooks/
+│   ├── pos-integrations/
+│   │   ├── connectors/
+│   │   └── canonical-mappers/
+│   ├── notifications/
+│   ├── analytics/
+│   └── hospitality-ai/              # separate service boundary; later phase
+├── database/
+│   ├── migrations/
+│   ├── seeds/
+│   ├── policies/
+│   └── tests/
+├── docs/
+│   ├── product-requirements.md
+│   ├── architecture.md
+│   ├── api-openapi.yaml
+│   ├── data-dictionary.md
+│   ├── security-and-privacy.md
+│   ├── pos-integration-guide.md
+│   ├── pilot-runbook.md
+│   └── decisions/
+└── e2e/
+The developer may simplify this structure for the first implementation, but must preserve clear boundaries between UI, domain logic, payment providers, POS connectors and AI services.
+________________________________________
+17. Environment configuration
+Create .env.example with placeholder values only. Never commit real secrets.
+# Application
+NODE_ENV=development
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+APP_TIMEZONE=Africa/Nairobi
+DEFAULT_CURRENCY=KES
+
+# Supabase - public browser values are not privileged secrets
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+
+# Server-only secret - NEVER expose to the browser
+SUPABASE_SERVICE_ROLE_KEY=
+
+# M-Pesa Daraja - server-only
+MPESA_ENV=sandbox
+MPESA_CONSUMER_KEY=
+MPESA_CONSUMER_SECRET=
+MPESA_SHORTCODE=
+MPESA_PASSKEY=
+MPESA_CALLBACK_BASE_URL=
+
+# Encryption/key management
+APP_ENCRYPTION_KEY=
+
+# Observability
+ERROR_TRACKING_DSN=
+LOG_LEVEL=info
+
+# Optional integrations
+AFRICASTALKING_USERNAME=
+AFRICASTALKING_API_KEY=
+The developer must verify the actual environment variable names and requirements against the selected provider’s current documentation. Secrets must be stored in the hosting provider’s secret manager or a proper vault. Do not put private credentials in NEXT_PUBLIC_* variables.
+________________________________________
+18. Security, privacy and reliability requirements
+18.1 Authentication and authorisation
+•	Enforce tenant and branch membership on every protected request.
+•	Use server-side role checks for sensitive actions.
+•	Enable and test PostgreSQL Row Level Security for all exposed tenant tables.
+•	Keep privileged service keys server-side only.
+•	Use short-lived access credentials and secure session handling.
+•	Apply rate limits to login, pass verification, payment initiation and public booking endpoints.
+18.2 Tenant isolation
+•	Tenant-owned rows must include a tenant/venue scope.
+•	RLS policies must be tested with users from different tenants.
+•	Realtime channels must be private and authorised.
+•	Background jobs must carry the tenant context and verify it before reading or writing data.
+•	Support/admin access must be privileged, reason-coded and audited.
+18.3 Payment and financial security
+•	Never store M-Pesa PINs or raw card credentials.
+•	Validate callbacks and reconcile provider status.
+•	Use idempotency keys.
+•	Protect payment references and callback endpoints from replay/forgery.
+•	Keep an auditable, append-only record of financial transitions.
+•	Require role-based approval for refunds and manual adjustments.
+18.4 Personal data
+•	Minimise customer fields; collect only what is needed for booking, payment notification and service.
+•	Do not store identity-document scans for ordinary entry verification.
+•	Publish privacy notices and retention rules.
+•	Define whether the platform and each venue act as data controller or processor for each processing activity.
+•	Execute data-processing terms with venues and vendors where required.
+•	Provide an operational process for data subject requests and breach escalation.
+•	Confirm ODPC registration and other legal obligations with qualified Kenyan counsel/ODPC guidance before launch.
+18.5 Reliability and offline behaviour
+•	If internet is unavailable, the system must not confirm a payment or reservation without verified provider state.
+•	The kiosk may show a clearly timestamped cached menu, but must not claim real-time table availability while offline.
+•	Provide a documented manual-entry fallback for staff, with later reconciliation and an audit reason.
+•	Avoid automatically replaying a queued payment request after reconnection without checking the original transaction state.
+•	Use bounded retries and dead-letter handling for integration failures.
+•	Back up the database and test restore procedures.
+18.6 Performance targets for pilot validation
+These are initial engineering targets to test, not service guarantees:
+•	Public menu initial render: under 3 seconds on a reasonable mobile connection.
+•	Normal order submission: under 2 seconds excluding external payment/provider wait time.
+•	Staff order notification: target under 3 seconds after backend acceptance.
+•	Table availability query: target under 1 second under expected pilot load.
+•	No duplicate confirmed reservation for the same table/time interval.
+•	No duplicate order or payment fulfilment due to webhook retries or client retries.
+________________________________________
+19. Functional requirements and acceptance criteria
+Each requirement should be implemented with tests and a demonstrable acceptance result.
+ID	Requirement	Acceptance criteria
+FR-001	Tenant onboarding	Platform admin can create a tenant, venue and branch; tenant membership is assigned securely.
+FR-002	Staff roles	Owner can invite staff and assign roles; unauthorised users cannot access restricted routes or API operations.
+FR-003	Menu management	Manager can create categories/products, set price, availability, service station and minimum-spend eligibility.
+FR-004	Table configuration	Manager can configure table code, max capacity, category, minimum spend, deposit and bookable state.
+FR-005	Availability search	Guest sees only tables that fit party size and do not overlap confirmed reservations/active sessions.
+FR-006	Reservation hold	Selected table is temporarily held during checkout and automatically released when the hold expires.
+FR-007	Concurrency safety	Two simultaneous booking attempts cannot confirm the same table for overlapping times.
+FR-008	Deposit payment	Guest can initiate deposit payment; reservation confirms only after validated server-side payment confirmation.
+FR-009	Entry pass	Confirmed reservation receives a unique, hard-to-guess pass; pass can be checked only for the correct branch/time/status.
+FR-010	Replay protection	A pass cannot be used repeatedly to admit additional groups unless the venue explicitly configures a legitimate re-entry process.
+FR-011	General admission	Venue can enable general entry with clear seating limitations and approved payment flow.
+FR-012	Table session	Check-in opens a session associated with the reservation/table/party.
+FR-013	QR order	Guest can submit an order from a valid active table session; server recalculates prices.
+FR-014	Waiter order	Waiter can create an order for an active table session using the same order service.
+FR-015	Order queue	Fulfilment staff see new orders and can progress them through allowed statuses.
+FR-016	Delivery confirmation	Only authorised staff/integration can mark an order delivered; action is audited.
+FR-017	Minimum spend	Eligible fulfilled items update the session ledger; refunds/voids reverse eligible spend correctly.
+FR-018	Deposit accounting	Deposit is recorded separately and is not double-counted as product spend.
+FR-019	Payment idempotency	Duplicate callback/request does not create duplicate payment, reservation confirmation or order fulfilment.
+FR-020	POS adapter	Platform can submit canonical orders to a configured connector and record external result/reference.
+FR-021	Integration failure	Failed POS submission is visible and recoverable; system does not falsely mark the order accepted by POS.
+FR-022	Dashboard	Manager can view permitted sales, ordering and table metrics with source attribution.
+FR-023	Audit log	Sensitive price, refund, payment, table override and role changes record actor, time and reason.
+FR-024	Tenant isolation	Automated tests prove users from tenant A cannot read/write tenant B data, including via direct API/database and realtime channels.
+FR-025	Accessibility/responsive UI	Kiosk works with touch targets; staff mobile screens and manager views are usable at supported viewport sizes.
+________________________________________
+20. Testing and quality assurance
+Testing is a release requirement, not a final optional activity.
+20.1 Unit tests
+Test domain rules such as:
+•	Party size vs table capacity.
+•	Reservation overlap and hold expiry.
+•	Minimum-spend eligibility.
+•	Deposit allocation.
+•	Refund and reversal treatment.
+•	Order state transitions.
+•	Role permission decisions.
+•	Currency and amount calculations.
+20.2 Integration tests
+Test:
+•	Database transactions and reservation concurrency.
+•	Payment provider sandbox callbacks.
+•	Duplicate callback handling.
+•	POS connector success, timeout, rejection and retry.
+•	Realtime channel authorisation.
+•	Outbox/background job retries.
+20.3 End-to-end tests
+At minimum, automate these flows:
+1.	Guest reserves a table, pays a test deposit, receives a pass and is checked in.
+2.	Security attempts to reuse an already-consumed pass and is denied.
+3.	Guest places a QR order, staff accepts it, waiter delivers it and minimum spend updates.
+4.	Waiter creates an order for the same table and the order is processed through the same lifecycle.
+5.	Payment provider sends the same callback twice; no duplicate payment or booking is created.
+6.	Two guests try to reserve the same table simultaneously; only one succeeds.
+7.	Tenant A attempts to retrieve Tenant B’s data; request is denied.
+8.	POS times out after receiving an order; retry does not create a duplicate external order where idempotency is supported, and uncertain results are reconciled.
+9.	Product is marked unavailable after being added to a cart; checkout rejects or requests a new selection.
+10.	Partial refund reduces eligible spend correctly.
+20.4 Pilot acceptance gate
+Do not move from staging to live payments until:
+•	Payment callback handling is tested with provider sandbox cases.
+•	Duplicate callback and reconciliation cases pass.
+•	RLS/tenant-isolation tests pass.
+•	Reservation concurrency tests pass.
+•	Staff role permissions are reviewed.
+•	POS source-of-truth arrangement is signed off by the venue.
+•	Manual fallback procedure is documented.
+•	Privacy notice and customer terms are approved.
+•	Venue staff have completed training.
+________________________________________
+21. Pilot operations and rollout
+21.1 Pilot setup checklist
+•	Confirm pilot venue and authorised decision-maker.
+•	Document current customer entry and ordering journey.
+•	Record baseline time-to-first-order and available sales measures.
+•	Document existing POS and eTIMS arrangement.
+•	Confirm payment merchant arrangement.
+•	Create venue, branch, tables and staff users.
+•	Configure menu, prices, product availability and service stations.
+•	Configure table capacity, minimum spend, deposit and reservation terms.
+•	Install and test entrance tablet(s).
+•	Test guest QR ordering on common Android/iOS devices.
+•	Train bouncers, waiters, bar/kitchen staff and managers.
+•	Run test transactions and refunds in a controlled environment.
+•	Confirm escalation contacts and manual fallback.
+21.2 Run alongside existing processes
+For the initial nights, run the platform in parallel with the existing process where practical. Reconcile all orders and payments. Do not switch off existing controls until reliability is demonstrated and the venue approves the transition.
+21.3 Pilot scorecard
+Compare similar operating periods before and after deployment. Control for attendance, special events, promotions, day of week and other material differences.
+Measure	Baseline	Pilot	Desired direction
+Median arrival-to-first-order time	To measure	To measure	Down
+Percentage ordering within 10 minutes	To measure	To measure	Up
+Revenue per admitted guest	To measure	To measure	Up
+Gross profit per admitted guest	To measure	To measure	Up
+Average order value	To measure	To measure	Up, without coercive upselling
+Median order fulfilment time	To measure	To measure	Down
+Table utilisation	To measure	To measure	Better utilisation
+Reservation no-show rate	To measure	To measure	Down
+POS/payment reconciliation exceptions	To measure	To measure	Down
+Customer satisfaction	To measure	To measure	Up
+Do not claim causal improvement from a simple before/after comparison without considering differences in attendance, event type, pricing, staffing and promotions.
+________________________________________
+22. Development workflow for human developers and AI coding tools
+AI coding assistants should be used as implementation collaborators, not as autonomous product decision-makers. Work in small, testable slices.
+22.1 Rules for AI-assisted development
+1.	Read this README and the relevant files before editing.
+2.	Inspect the existing repository before creating, moving or replacing files.
+3.	Do not invent APIs, POS capabilities, table policies or provider requirements.
+4.	Ask for a decision when a requirement is marked TBD and the decision affects security, payments, accounting or customer commitments. Otherwise use a clearly documented temporary assumption in development only.
+5.	Implement one vertical slice at a time.
+6.	Create or update migrations, validation, authorisation and tests with every database-backed feature.
+7.	Never disable RLS or remove tests to make a build pass.
+8.	Never place service-role keys, payment secrets or provider credentials in browser code.
+9.	Do not use mock payment success in production paths. Use an explicit sandbox/mock adapter in development only.
+10.	Do not connect to a real venue POS until its owner/vendor has authorised access and supplied documentation/credentials.
+11.	Run formatting, lint, type-check, tests and production build after each meaningful change.
+12.	Explain changed files, migrations, risks and how to test the feature.
+13.	Keep UI accessible and responsive; don’t generate decorative controls that do nothing.
+14.	Prefer simple, maintainable code over premature microservices or complex abstractions.
+15.	Update the README and API documentation whenever behaviour or contracts change.
+22.2 Suggested build sequence
+Sprint 0 - repository and design foundation
+•	Create app, TypeScript, linting, formatting and UI tokens.
+•	Establish route groups and layout shells for kiosk, staff, manager and public views.
+•	Set up local database, migrations and seed data.
+•	Set up CI checks.
+Sprint 1 - tenant, user and venue foundations
+•	Tenant/venue/branch tables.
+•	Staff memberships and roles.
+•	Authentication and session handling.
+•	RLS policies and tenant-isolation tests.
+Sprint 2 - menu and table inventory
+•	Menu categories/products.
+•	Tables and capacity.
+•	Minimum spend and deposit settings.
+•	Availability query.
+Sprint 3 - reservations and entry
+•	Atomic table hold.
+•	Reservation state machine.
+•	Deposit record and payment adapter interface.
+•	Entry pass generation and one-time verification.
+Sprint 4 - ordering and fulfilment
+•	Shared order service.
+•	QR ordering.
+•	Waiter order entry.
+•	Staff order queue and delivery confirmation.
+•	Table spend ledger.
+Sprint 5 - M-Pesa sandbox and POS connector
+•	Daraja sandbox adapter.
+•	Webhook validation and idempotency.
+•	First authorised POS connector or documented standalone mode.
+•	Reconciliation exception workflow.
+Sprint 6 - dashboard, QA and pilot
+•	Manager reporting.
+•	Audit logs.
+•	E2E tests and access-control review.
+•	Pilot training and operational runbook.
+________________________________________
+23. Copy-ready prompts for vibe coding
+Use these prompts sequentially. Paste this README into the coding tool’s project context or place it in the repository root as README.md. Do not ask the coding tool to build the entire system in one prompt.
+Prompt 1 - inspect and plan the codebase
+You are the senior product engineer for this project. Read README.md completely before making changes.
+
+First inspect the repository and report:
+1. Current framework, dependencies and folder structure.
+2. Existing database/authentication setup.
+3. Existing UI components and design conventions.
+4. Security and testing gaps.
+5. The smallest implementation plan for Sprint 0 and Sprint 1.
+
+Do not modify files yet. Do not invent payment-provider or POS API capabilities. Identify all decisions marked TBD that block implementation. Recommend a maintainable modular architecture consistent with README.md.
+Prompt 2 - project foundation
+Implement Sprint 0 from README.md only.
+
+Set up the application foundation, TypeScript, linting, formatting, shared UI tokens, route shells for public/kiosk/staff/manager experiences, local development instructions, environment variable example and automated quality checks.
+
+Use the current stable versions compatible with the project and consult official documentation where necessary. Do not add real credentials. Do not implement payments, reservations or AI yet.
+
+Deliver: changed-file summary, setup commands, tests run, and any remaining blockers.
+Prompt 3 - multi-tenant foundation and security
+Implement Sprint 1 from README.md.
+
+Create tenant, venue, branch, user profile and tenant membership structures. Implement authentication and role/branch authorisation. Add PostgreSQL RLS policies for all tenant-exposed tables and automated tests proving tenant A cannot read or modify tenant B data.
+
+Use migrations; do not create database schema manually outside version control. Keep privileged keys server-only. Do not weaken RLS to make the UI work.
+
+Deliver: migration summary, role matrix, security tests, setup instructions and unresolved assumptions.
+Prompt 4 - tables, minimum spend and reservations
+Implement the table inventory and reservation domain from Sections 5 and 6 of README.md.
+
+Build table configuration, party-size capacity validation, availability search, temporary holds, reservation state transitions, deposit records and atomic concurrency-safe allocation.
+
+The system must distinguish a deposit from qualifying product spend. Implement the minimum-spend ledger so fulfilled eligible order items count once and refunds/voids reverse the correct amount. Do not automatically collect a shortfall; use the configured policy and default to manager review until the venue approves its terms.
+
+Add unit, integration and concurrency tests. Build the entrance/table-selection UI only after the domain rules are tested.
+Prompt 5 - ordering and staff fulfilment
+Implement the shared order service and the order journeys from Sections 5 and 7 of README.md.
+
+Support ENTRANCE, TABLE_QR and WAITER channels through one order model. Create price snapshots, server-side price and availability validation, idempotency, permitted order state transitions, fulfilment queue and delivery confirmation.
+
+Build a mobile-friendly waiter interface and a table QR customer flow. Do not let the browser decide prices, payment success, stock deductions or order-delivered status. Add E2E tests for both guest and waiter orders.
+Prompt 6 - payment adapter and sandbox integration
+Implement the payment-provider abstraction and M-Pesa Daraja sandbox integration described in Sections 8 and 11 of README.md.
+
+Before coding, inspect current official Safaricom developer documentation and confirm the selected API product, request format, callback behaviour and production requirements. Do not assume old examples are still valid.
+
+Implement server-side payment initiation, callback validation, idempotent event processing, transaction matching, status query/reconciliation where supported, and tests for duplicate, delayed, failed and ambiguous callbacks.
+
+Use sandbox credentials from environment variables only. Never put secrets in browser code. Never treat an STK initiation acknowledgement or screenshot as proof of payment. Do not enable production payments until the pilot release gate is passed.
+Prompt 7 - POS connector framework
+Implement the canonical POS connector interface from Section 9 of README.md.
+
+Build the adapter contract, capability declaration, product/menu mapping, order submission, external reference storage, retries, timeout handling, integration event log and reconciliation exceptions.
+
+Do not invent vendor endpoints. If no authorised POS API documentation/credentials are available, implement a mock connector for automated tests and document the exact information needed from the vendor. Never scrape or access a third-party database without written authorisation.
+Prompt 8 - reporting and pilot dashboard
+Implement the management dashboard and KPI definitions in Sections 1, 19 and 21 of README.md.
+
+Show data source and date range for every metric. Implement time to first order, purchase conversion where guest counts are recorded, revenue per admitted guest, average order value, order fulfilment time, table utilisation, reservation no-shows and reconciliation exceptions where the required data exists.
+
+Do not fabricate missing metrics. Show unavailable data as unavailable and identify the missing source. Add tests for calculations and tenant access.
+Prompt 9 - independent hospitality AI foundation (later phase)
+Design, but do not connect to production transactions, the independent Hospitality Intelligence service described in Section 13 of README.md.
+
+Keep it separate from the core transactional domain and from any unrelated business automation project. Define tenant-scoped read-only analytics tools, model-provider abstraction, prompt/version management, evaluation datasets, cost controls, audit logging and human approval for any action.
+
+Do not train a foundation model. Do not allow an LLM to verify payments, set prices, allocate tables, modify stock or issue statutory invoices. First propose the service contract and data access model for review before implementation.
+Prompt 10 - pre-pilot security and release review
+Perform a pre-pilot release review against Sections 18, 19, 20 and 21 of README.md.
+
+Run formatting, lint, type-check, unit tests, integration tests, E2E tests and production build. Review RLS, tenant isolation, privileged secret exposure, payment callback verification, idempotency, reservation concurrency, pass replay protection, audit logs, data retention, accessibility, error handling and backup/restore readiness.
+
+Do not merely report that the application works. List every failed check, severity, reproduction steps and recommended fix. Do not mark production-ready while any critical payment, security, financial-integrity or tenant-isolation issue remains.
+________________________________________
+24. Decisions required from the pilot venue before production
+The following are business configuration decisions, not matters for a developer to guess.
+Decision	Required answer
+Venue type and branches	Club, lounge, restaurant; number of branches
+Existing POS	Vendor, version, integration contact and authorised API documentation
+POS authority	Which system controls menu, prices, stock, orders, payments and invoices?
+Table model	Table list, category, capacity and service area
+Minimum spend	Amount per table/category/night and qualifying products
+Deposit	Fixed/percentage/none; refund and allocation rules
+Shortfall	No charge, manager review or explicitly agreed collection policy
+Reservation timing	Operating hours, duration, grace period and hold expiry
+Cancellation/no-show	Written customer-facing policy
+General admission	Whether offered, price and seating limitations
+Payment	Merchant account, M-Pesa product, callback URL, refunds and reconciliation process
+Ordering payment	Pay per order, approved open tab, or POS-controlled payment
+Taxes and charges	Tax, service charge, tips, invoice and receipt responsibilities
+Staff workflow	Which role receives and fulfils each product category?
+Connectivity	Venue Wi-Fi/mobile coverage and fallback process
+Devices	Tablet count, printer/scanner needs and staff devices
+Customer data	Minimum required contact fields, notices and retention period
+Reporting	Existing reports and definitions of sales, covers, revenue and gross profit
+________________________________________
+25. Risks and mitigations
+Risk	Impact	Mitigation
+Customers reject a compulsory minimum spend	Lost conversion and poor experience	Maintain a general-entry path; disclose table commitments; test deposit levels and table categories.
+Entrance becomes a bottleneck	Longer queues	Simple kiosk journey, attendant-assisted mode, multiple devices and pre-arrival booking later.
+Staff bypass the application	Incomplete data and poor adoption	Reduce re-entry, train staff, make interfaces fast, and reconcile against POS/stock.
+POS access is unavailable	Integration delay	Start with a documented standalone mode or an authorised alternative integration; do not promise unsupported integration.
+Payment callback is delayed/duplicated	Duplicate or uncertain reservation	Idempotency, transaction query/reconciliation and manual exception queue.
+Table is double-booked	Customer dispute and operational failure	Atomic database allocation and concurrency tests.
+Minimum spend is disputed	Customer dissatisfaction/legal exposure	Clear policy disclosure, item-level eligibility, immutable ledger and manager review.
+Internet outage	Service interruption	Safe manual fallback; never falsely confirm payment or availability offline.
+Tenant data leaks	Serious privacy and trust failure	RLS, server-side authorisation, security tests and audit logs.
+AI produces incorrect insight	Bad business decisions	Read-only verified data tools, source/time-period citation, evaluation and human review.
+Marketplace launches without sufficient supply/demand	Low adoption	Build venue density and transactions first; launch by city/area after supply is reliable.
+________________________________________
+26. Definition of done for the first MVP
+The first MVP is ready for a controlled pilot only when all of the following are true:
+•	The venue can configure branches, staff, menu, tables and minimum-spend rules.
+•	A guest can select a group size and see eligible available tables.
+•	A table hold and reservation are concurrency-safe.
+•	A guest can pay a deposit through a tested payment flow.
+•	A reservation is confirmed only after verified payment status.
+•	A unique entry pass can be verified and cannot be reused improperly.
+•	A checked-in reservation creates an active table session.
+•	A guest can order through QR and a waiter can create an order for the same session.
+•	Orders reach the staff queue and can be fulfilled and marked delivered.
+•	Minimum-spend progress is calculated from the correct ledger entries.
+•	Deposit value is not double-counted as product spend.
+•	Payment and POS failures are visible and reconcilable.
+•	Manager can view meaningful operational KPIs and their data sources.
+•	RLS, tenant isolation, permissions and audit logging have passed tests.
+•	Staff have been trained and the manual fallback is documented.
+•	Venue terms, payment arrangement and privacy notices have been approved.
+________________________________________
+27. Reference documentation
+The developer must consult current official documentation during implementation. APIs, regulatory guidance, provider processes and software versions can change.
+•	Next.js App Router: https://nextjs.org/docs/app
+•	Next.js installation and project setup: https://nextjs.org/docs/app/getting-started/installation
+•	Next.js deployment: https://nextjs.org/docs/app/getting-started/deploying
+•	Supabase Row Level Security: https://supabase.com/docs/guides/database/postgres/row-level-security
+•	Supabase Realtime authorisation: https://supabase.com/docs/guides/realtime/authorization
+•	Supabase production checklist: https://supabase.com/docs/guides/deployment/going-into-prod
+•	Safaricom Daraja developer portal: https://developer.safaricom.co.ke/
+•	KRA eTIMS system-to-system integration: https://www.kra.go.ke/business/etims-electronic-tax-invoice-management-system/learn-about-etims/etims-system-to-system-integration
+•	KRA eTIMS solution types: https://www.kra.go.ke/business/etims-electronic-tax-invoice-management-system/learn-about-etims/types-of-etims-solutions
+•	ODPC Kenya: https://www.odpc.go.ke/
+•	ODPC guidance on registration of data controllers and processors: https://www.odpc.go.ke/
+Relevant market references for discovery and competitor validation (not technical dependencies):
+•	Orderly: https://orderly.co.ke/
+•	Kingsoft: https://kingsoft.co.ke/
+•	Rada: https://rada.club/
+________________________________________
+28. Final instruction to the development team
+Build the product in the following order:
+1.	Make tables, reservations, payments and minimum-spend rules correct.
+2.	Make entrance, QR and waiter ordering fast and consistent.
+3.	Make fulfilment and reconciliation reliable.
+4.	Integrate with the pilot venue’s existing POS where authorised and technically supported.
+5.	Prove that the platform reduces time to first order and improves commercial outcomes.
+6.	Only then expand the intelligence engine and customer marketplace.
+The product succeeds when a customer can get seated or enter, place an order without avoidable waiting, and receive the right product - while the venue can see and reconcile what happened.
+The MVP is a hospitality commerce and operations product. The AI layer and marketplace are strategic extensions, not substitutes for a reliable transactional core

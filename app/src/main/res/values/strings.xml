@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TableFlow</string>
+    <string name="venue_name">Savanna Lounge</string>
+    <string name="venue_branch">Westlands, Nairobi</string>
+    <string name="sandbox_badge">SANDBOX MODE</string>
+    <string name="nav_kiosk">Kiosk</string>
+    <string name="nav_menu">Menu</string>
+    <string name="nav_ops">Ops</string>
+    <string name="nav_manager">Manager</string>
+    <string name="cd_venue_hero">Savanna Lounge Westlands terrace at dusk</string>
+    <string name="cd_vip_table">Reserved lounge booth with warm lamp</string>
+    <string name="cd_mocktail_image">Artisanal botanical mocktails</string>
+    <string name="cd_platter_image">Spiced East African sharing grill platter</string>
+    <string name="cd_qr_pass">Digital entry pass QR matrix</string>
+</resources>

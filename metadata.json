@@ -1,0 +1,5 @@
+{
+  "name": "TableFlow",
+  "description": "Hospitality commerce and venue operations platform for Kenya featuring kiosk table reservations, atomic holds, minimum-spend ledgers, QR and waiter ordering, security entry pass verification, fulfilment queues, and manager analytics.",
+  "requestFramePermissions": []
+}
