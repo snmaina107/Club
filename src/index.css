@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/playfair_display.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus_jakarta_sans.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains_mono.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* "Nairobi Velvet & Brass" — Editorial Warm-Dark Hospitality Palette */
+  --color-espresso: #0f0e0d;
+  --color-obsidian: #161412;
+  --color-surface-low: #1b1816;
+  --color-surface-mid: #231f1c;
+  --color-surface-high: #2d2723;
+  --color-surface-highest: #39322c;
+
+  --color-brass: #e5a94c;
+  --color-brass-soft: #3b2d17;
+  --color-on-brass: #201605;
+
+  --color-terracotta: #d97b59;
+  --color-terracotta-soft: #382018;
+  --color-on-terracotta: #240f08;
+
+  --color-emerald-ok: #4eba83;
+  --color-emerald-soft: #163125;
+
+  --color-warn-amber: #f2b84b;
+  --color-warn-soft: #3a2d11;
+
+  --color-error-rose: #e66d70;
+  --color-error-soft: #3b1b1d;
+
+  --color-info-slate: #72a9d8;
+  --color-info-soft: #172736;
+
+  --color-ivory: #f5efe6;
+  --color-muted: #b6aa9c;
+  --color-outline: #4a4139;
+  --color-outline-subtle: #322b25;
+
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-espresso);
+    color: var(--color-ivory);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+  }
+
+  button,
+  [role="button"],
+  a,
+  select,
+  input,
+  textarea {
+    outline-color: var(--color-brass);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
